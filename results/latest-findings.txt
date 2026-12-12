@@ -1,0 +1,1890 @@
+CSC 718 FINAL PROJECT - MOTION ESTIMATION BENCHMARK EVIDENCE
+Started: 2026-12-11T21:07:53-06:00
+Finished: 2026-12-11T21:12:58-06:00
+Mode: all
+Exit status: 0
+Run status: COMPLETE
+
+=== EXPERIMENTAL METHOD ===
+C11; 16x16 blocks; exhaustive integer-pixel SAD; deterministic synthetic PGM inputs.
+Benchmark motion vector (current to previous): (+5,-7).
+1920x1072 is generated directly to satisfy the 16-pixel block alignment; 3840x2160 is full 4K.
+All benchmark results are checked against the sequential output; timing rows are recorded only after validation.
+Times exclude file loading, explicit allocations and result printing. OpenMP includes its parallel region.
+MPI includes pixel broadcasts, matching and result gathering; uses maximum rank time after a barrier.
+MPI initialization, metadata exchange and timing reduction are excluded; communication time is not isolated.
+Speedup = sequential mean / parallel mean; efficiency (%) = 100 * speedup / workers.
+Sample SD uses n-1; throughput is blocks / mean seconds. No estimated performance results.
+
+=== EXECUTION COMMANDS ===
+bash run_experiments.sh test all results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness
+bash run_experiments.sh bench all results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance
+./sequential PREV.pgm CURR.pgm RADIUS
+OMP_NUM_THREADS=P ./openmp PREV.pgm CURR.pgm RADIUS
+mpirun -hosts Washington,Jefferson,Lincoln,Roosevelt -ppn P/4 -np P ./mpi PREV.pgm CURR.pgm RADIUS (P=4,8,16)
+
+=== failure.txt ===
+Not available (not selected or stage not reached).
+
+=== setup.txt ===
+2026-12-11T21:07:53-06:00
+RushmoreNFS
+Linux RushmoreNFS 5.11.0-34-generic #36~20.04.1-Ubuntu SMP Fri Aug 27 08:06:32 UTC 2021 x86_64 x86_64 x86_64 GNU/Linux
+Architecture:                    x86_64
+CPU op-mode(s):                  32-bit, 64-bit
+Byte Order:                      Little Endian
+Address sizes:                   43 bits physical, 48 bits virtual
+CPU(s):                          1
+On-line CPU(s) list:             0
+Thread(s) per core:              1
+Core(s) per socket:              1
+Socket(s):                       1
+NUMA node(s):                    1
+Vendor ID:                       GenuineIntel
+CPU family:                      6
+Model:                           85
+Model name:                      Intel(R) Xeon(R) 6728P
+Stepping:                        7
+CPU MHz:                         2699.999
+BogoMIPS:                        5399.99
+Hypervisor vendor:               VMware
+Virtualization type:             full
+L1d cache:                       48 KiB
+L1i cache:                       64 KiB
+L2 cache:                        2 MiB
+L3 cache:                        144 MiB
+NUMA node0 CPU(s):               0
+Vulnerability Itlb multihit:     KVM: Mitigation: VMX unsupported
+Vulnerability L1tf:              Not affected
+Vulnerability Mds:               Not affected
+Vulnerability Meltdown:          Not affected
+Vulnerability Spec store bypass: Mitigation; Speculative Store Bypass disabled via prctl and seccomp
+Vulnerability Spectre v1:        Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:        Mitigation; Enhanced IBRS, IBPB conditional, RSB filling
+Vulnerability Srbds:             Not affected
+Vulnerability Tsx async abort:   Not affected
+Flags:                           fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon nopl xtopology tsc_reliable nonstop_tsc cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xsaves arat pku ospke md_clear flush_l1d arch_capabilities
+Available logical CPUs: 1
+gcc (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
+Copyright (C) 2019 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+GNU Make 4.2.1
+840a88648780f4a7201eacb60c7a825cd44a5b70
+
+WORKERS=4 8 16
+REPS=3
+RESOLUTIONS=1920x1072 3840x2160
+RADII=8 16
+OMP_DYNAMIC=FALSE
+OMP_PROC_BIND=close
+OMP_PLACES=cores
+MPI_LAUNCHER=bash ./benchmark_rushmore.sh --mpi-launch
+Sequential baseline and build host: RushmoreNFS
+OpenMP host (if selected): RushmoreNFS
+MPI runs on Washington, Jefferson, Lincoln, Roosevelt.
+Baseline is measured on RushmoreNFS, a separate VM; hardware comparability must be checked.
+With one vCPU per worker VM, 8 and 16 ranks oversubscribe by 2x and 4x.
+
+=== mpi-version.txt ===
+HYDRA build details:
+    Version:                                 3.3.2
+    Release Date:                            Tue Nov 12 21:23:16 CST 2019
+    CC:                              gcc   -Wl,-Bsymbolic-functions -Wl,-z,relro 
+    CXX:                             g++   -Wl,-Bsymbolic-functions -Wl,-z,relro 
+    F77:                             f77  -Wl,-Bsymbolic-functions -Wl,-z,relro 
+    F90:                             f95  -Wl,-Bsymbolic-functions -Wl,-z,relro 
+    Configure options:                       '--disable-option-checking' '--prefix=/usr' '--build=x86_64-linux-gnu' '--includedir=${prefix}/include' '--mandir=${prefix}/share/man' '--infodir=${prefix}/share/info' '--sysconfdir=/etc' '--localstatedir=/var' '--disable-silent-rules' '--libdir=${prefix}/lib/x86_64-linux-gnu' '--runstatedir=/run' '--disable-maintainer-mode' '--disable-dependency-tracking' '--with-libfabric' '--enable-shared' '--enable-fortran=all' '--disable-rpath' '--disable-wrapper-rpath' '--sysconfdir=/etc/mpich' '--libdir=/usr/lib/x86_64-linux-gnu' '--includedir=/usr/include/x86_64-linux-gnu/mpich' '--docdir=/usr/share/doc/mpich' 'CPPFLAGS= -Wdate-time -D_FORTIFY_SOURCE=2 -I/build/mpich-VeuB8Z/mpich-3.3.2/src/mpl/include -I/build/mpich-VeuB8Z/mpich-3.3.2/src/mpl/include -I/build/mpich-VeuB8Z/mpich-3.3.2/src/openpa/src -I/build/mpich-VeuB8Z/mpich-3.3.2/src/openpa/src -D_REENTRANT -I/build/mpich-VeuB8Z/mpich-3.3.2/src/mpi/romio/include' 'CFLAGS= -g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -Wformat -Werror=format-security -O2' 'CXXFLAGS= -g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -Wformat -Werror=format-security -O2' 'FFLAGS= -g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -O2' 'FCFLAGS= -g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -cpp -O2' 'BASH_SHELL=/bin/bash' 'build_alias=x86_64-linux-gnu' 'MPICHLIB_CFLAGS=-g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -Wformat -Werror=format-security' 'MPICHLIB_CPPFLAGS=-Wdate-time -D_FORTIFY_SOURCE=2' 'MPICHLIB_CXXFLAGS=-g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -Wformat -Werror=format-security' 'MPICHLIB_FFLAGS=-g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong' 'MPICHLIB_FCFLAGS=-g -O2 -fdebug-prefix-map=/build/mpich-VeuB8Z/mpich-3.3.2=. -fstack-protector-strong -cpp' 'LDFLAGS=-Wl,-Bsymbolic-functions -Wl,-z,relro' 'FC=f95' 'F77=f77' 'MPILIBNAME=mpich' '--cache-file=/dev/null' '--srcdir=.' 'CC=gcc' 'LIBS=' 'MPLLIBNAME=mpl'
+    Process Manager:                         pmi
+    Launchers available:                     ssh rsh fork slurm ll lsf sge manual persist
+    Topology libraries available:            hwloc
+    Resource management kernels available:   user slurm ll lsf sge pbs cobalt
+    Checkpointing libraries available:       
+    Demux engines available:                 poll select
+
+=== node-hardware.txt ===
+Roosevelt CPUs=1
+Model name:                      Intel(R) Xeon(R) 6728P
+Washington CPUs=1
+Model name:                      Intel(R) Xeon(R) 6728P
+Lincoln CPUs=1
+Model name:                      Intel(R) Xeon(R) 6728P
+Jefferson CPUs=1
+Model name:                      Intel(R) Xeon(R) 6728P
+
+=== placement.txt ===
+=== MPI placement: 4 ranks ===
+      1 Jefferson
+      1 Lincoln
+      1 Roosevelt
+      1 Washington
+=== MPI placement: 8 ranks ===
+      2 Jefferson
+      2 Lincoln
+      2 Roosevelt
+      2 Washington
+=== MPI placement: 16 ranks ===
+      4 Jefferson
+      4 Lincoln
+      4 Roosevelt
+      4 Washington
+
+=== baseline-notes.txt ===
+Baseline CPU model: Intel(R) Xeon(R) 6728P
+Baseline available CPUs: 1
+Reported CPU model and one-vCPU allocation match; VM scheduling and host contention may still differ.
+
+=== openmp-limitation.txt ===
+
+WARNING: OpenMP uses 1 available logical CPUs; larger teams oversubscribe.
+These runs measure oversubscription, not scaling across additional cores.
+
+=== correctness/build.log ===
+gcc -std=c11 -O2 -Wall -o sequential frame_estimation.c sequential.c
+gcc -std=c11 -O2 -Wall -o generate_frames generate_frames.c
+gcc -std=c11 -O2 -Wall -o test_indexing frame_estimation.c test_indexing.c
+gcc -std=c11 -O2 -Wall -fopenmp -o openmp frame_estimation.c openmp.c
+mpicc -std=c11 -O2 -Wall -o mpi frame_estimation.c mpi.c
+
+=== correctness/environment.txt ===
+2026-12-11T21:07:55-06:00
+RushmoreNFS
+Linux RushmoreNFS 5.11.0-34-generic #36~20.04.1-Ubuntu SMP Fri Aug 27 08:06:32 UTC 2021 x86_64 x86_64 x86_64 GNU/Linux
+Architecture:                    x86_64
+CPU op-mode(s):                  32-bit, 64-bit
+Byte Order:                      Little Endian
+Address sizes:                   43 bits physical, 48 bits virtual
+CPU(s):                          1
+On-line CPU(s) list:             0
+Thread(s) per core:              1
+Core(s) per socket:              1
+Socket(s):                       1
+NUMA node(s):                    1
+Vendor ID:                       GenuineIntel
+CPU family:                      6
+Model:                           85
+Model name:                      Intel(R) Xeon(R) 6728P
+Stepping:                        7
+CPU MHz:                         2699.999
+BogoMIPS:                        5399.99
+Hypervisor vendor:               VMware
+Virtualization type:             full
+L1d cache:                       48 KiB
+L1i cache:                       64 KiB
+L2 cache:                        2 MiB
+L3 cache:                        144 MiB
+NUMA node0 CPU(s):               0
+Vulnerability Itlb multihit:     KVM: Mitigation: VMX unsupported
+Vulnerability L1tf:              Not affected
+Vulnerability Mds:               Not affected
+Vulnerability Meltdown:          Not affected
+Vulnerability Spec store bypass: Mitigation; Speculative Store Bypass disabled via prctl and seccomp
+Vulnerability Spectre v1:        Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:        Mitigation; Enhanced IBRS, IBPB conditional, RSB filling
+Vulnerability Srbds:             Not affected
+Vulnerability Tsx async abort:   Not affected
+Flags:                           fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon nopl xtopology tsc_reliable nonstop_tsc cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xsaves arat pku ospke md_clear flush_l1d arch_capabilities
+840a88648780f4a7201eacb60c7a825cd44a5b70
+gcc (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
+GNU bash, version 5.0.17(1)-release (x86_64-pc-linux-gnu)
+Copyright (C) 2019 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+
+This is free software; you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+gcc (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
+Copyright (C) 2019 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+MPI launcher: bash ./benchmark_rushmore.sh --mpi-launch -np
+OMP_DYNAMIC=FALSE
+OMP_PLACES=cores
+OMP_PROC_BIND=close
+
+=== correctness/indexing.log ===
+PASS: deterministic tie-breaking and local result indexing
+
+=== correctness-console.log ===
+gcc -std=c11 -O2 -Wall -o sequential frame_estimation.c sequential.c
+gcc -std=c11 -O2 -Wall -o generate_frames generate_frames.c
+gcc -std=c11 -O2 -Wall -o test_indexing frame_estimation.c test_indexing.c
+gcc -std=c11 -O2 -Wall -fopenmp -o openmp frame_estimation.c openmp.c
+mpicc -std=c11 -O2 -Wall -o mpi frame_estimation.c mpi.c
+PASS: deterministic tie-breaking and local result indexing
+Testing identical
+  Known-answer blocks: 25
+PASS: identical
+Testing horizontal
+  Known-answer blocks: 20
+PASS: horizontal
+Testing vertical
+  Known-answer blocks: 20
+PASS: vertical
+Testing diagonal
+  Known-answer blocks: 16
+PASS: diagonal
+Testing radius8
+  Known-answer blocks: 16
+PASS: radius8
+Testing radius16
+  Known-answer blocks: 16
+PASS: radius16
+Testing uniform
+  Known-answer blocks: 25
+PASS: uniform
+Testing oneblock
+  Known-answer blocks: 1
+PASS: oneblock
+PASS: sequential rejects dimensions
+PASS: sequential rejects mismatch
+PASS: sequential rejects missing
+PASS: sequential rejects truncated
+PASS: sequential rejects radius
+PASS: openmp rejects dimensions
+PASS: openmp rejects mismatch
+PASS: openmp rejects missing
+PASS: openmp rejects truncated
+PASS: openmp rejects radius
+PASS: mpi rejects dimensions
+PASS: mpi rejects mismatch
+PASS: mpi rejects missing
+PASS: mpi rejects truncated
+PASS: mpi rejects radius
+PASS: all all correctness checks; logs: results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness
+
+=== performance/build.log ===
+gcc -std=c11 -O2 -Wall -o sequential frame_estimation.c sequential.c
+gcc -std=c11 -O2 -Wall -o generate_frames generate_frames.c
+gcc -std=c11 -O2 -Wall -o test_indexing frame_estimation.c test_indexing.c
+gcc -std=c11 -O2 -Wall -fopenmp -o openmp frame_estimation.c openmp.c
+mpicc -std=c11 -O2 -Wall -o mpi frame_estimation.c mpi.c
+
+=== performance/environment.txt ===
+2026-12-11T21:08:04-06:00
+RushmoreNFS
+Linux RushmoreNFS 5.11.0-34-generic #36~20.04.1-Ubuntu SMP Fri Aug 27 08:06:32 UTC 2021 x86_64 x86_64 x86_64 GNU/Linux
+Architecture:                    x86_64
+CPU op-mode(s):                  32-bit, 64-bit
+Byte Order:                      Little Endian
+Address sizes:                   43 bits physical, 48 bits virtual
+CPU(s):                          1
+On-line CPU(s) list:             0
+Thread(s) per core:              1
+Core(s) per socket:              1
+Socket(s):                       1
+NUMA node(s):                    1
+Vendor ID:                       GenuineIntel
+CPU family:                      6
+Model:                           85
+Model name:                      Intel(R) Xeon(R) 6728P
+Stepping:                        7
+CPU MHz:                         2699.999
+BogoMIPS:                        5399.99
+Hypervisor vendor:               VMware
+Virtualization type:             full
+L1d cache:                       48 KiB
+L1i cache:                       64 KiB
+L2 cache:                        2 MiB
+L3 cache:                        144 MiB
+NUMA node0 CPU(s):               0
+Vulnerability Itlb multihit:     KVM: Mitigation: VMX unsupported
+Vulnerability L1tf:              Not affected
+Vulnerability Mds:               Not affected
+Vulnerability Meltdown:          Not affected
+Vulnerability Spec store bypass: Mitigation; Speculative Store Bypass disabled via prctl and seccomp
+Vulnerability Spectre v1:        Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:        Mitigation; Enhanced IBRS, IBPB conditional, RSB filling
+Vulnerability Srbds:             Not affected
+Vulnerability Tsx async abort:   Not affected
+Flags:                           fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon nopl xtopology tsc_reliable nonstop_tsc cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xsaves arat pku ospke md_clear flush_l1d arch_capabilities
+840a88648780f4a7201eacb60c7a825cd44a5b70
+gcc (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
+GNU bash, version 5.0.17(1)-release (x86_64-pc-linux-gnu)
+Copyright (C) 2019 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+
+This is free software; you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+gcc (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
+Copyright (C) 2019 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+MPI launcher: bash ./benchmark_rushmore.sh --mpi-launch -np
+OMP_DYNAMIC=FALSE
+OMP_PLACES=cores
+OMP_PROC_BIND=close
+
+=== performance-console.log ===
+gcc -std=c11 -O2 -Wall -o sequential frame_estimation.c sequential.c
+gcc -std=c11 -O2 -Wall -o generate_frames generate_frames.c
+gcc -std=c11 -O2 -Wall -o test_indexing frame_estimation.c test_indexing.c
+gcc -std=c11 -O2 -Wall -fopenmp -o openmp frame_estimation.c openmp.c
+mpicc -std=c11 -O2 -Wall -o mpi frame_estimation.c mpi.c
+  Known-answer blocks: 7854
+sequential,1920,1072,8,1,1,0.320884907
+openmp,1920,1072,8,4,1,0.332873361
+mpi,1920,1072,8,4,1,0.099918365
+openmp,1920,1072,8,8,1,0.327465543
+mpi,1920,1072,8,8,1,0.260119915
+openmp,1920,1072,8,16,1,0.334248161
+mpi,1920,1072,8,16,1,0.892009735
+sequential,1920,1072,8,1,2,0.346546583
+openmp,1920,1072,8,4,2,0.335765862
+mpi,1920,1072,8,4,2,0.099328995
+openmp,1920,1072,8,8,2,0.335795485
+mpi,1920,1072,8,8,2,0.262239218
+openmp,1920,1072,8,16,2,0.345687475
+mpi,1920,1072,8,16,2,37.976710558
+sequential,1920,1072,8,1,3,0.338785578
+openmp,1920,1072,8,4,3,0.340450862
+mpi,1920,1072,8,4,3,0.099647999
+openmp,1920,1072,8,8,3,0.335009986
+mpi,1920,1072,8,8,3,0.242834091
+openmp,1920,1072,8,16,3,0.460913304
+mpi,1920,1072,8,16,3,24.514840126
+  Known-answer blocks: 7854
+sequential,1920,1072,16,1,1,1.288355007
+openmp,1920,1072,16,4,1,1.273462071
+mpi,1920,1072,16,4,1,0.327178240
+openmp,1920,1072,16,8,1,1.276458937
+mpi,1920,1072,16,8,1,0.485486746
+openmp,1920,1072,16,16,1,1.284142129
+mpi,1920,1072,16,16,1,1.100001574
+sequential,1920,1072,16,1,2,1.347628859
+openmp,1920,1072,16,4,2,1.945743713
+mpi,1920,1072,16,4,2,0.326468468
+openmp,1920,1072,16,8,2,2.455754433
+mpi,1920,1072,16,8,2,0.500088930
+openmp,1920,1072,16,16,2,2.265909933
+mpi,1920,1072,16,16,2,1.112005711
+sequential,1920,1072,16,1,3,1.346429421
+openmp,1920,1072,16,4,3,2.820472072
+mpi,1920,1072,16,4,3,0.326703072
+openmp,1920,1072,16,8,3,2.389991212
+mpi,1920,1072,16,8,3,0.498131514
+openmp,1920,1072,16,16,3,2.004001462
+mpi,1920,1072,16,16,3,1.108007431
+  Known-answer blocks: 32026
+sequential,3840,2160,8,1,1,1.857490998
+openmp,3840,2160,8,4,1,2.984461695
+mpi,3840,2160,8,4,1,0.389030695
+openmp,3840,2160,8,8,1,2.484108032
+mpi,3840,2160,8,8,1,0.940662861
+openmp,3840,2160,8,16,1,2.035150353
+mpi,3840,2160,8,16,1,1.975996256
+sequential,3840,2160,8,1,2,1.446920992
+openmp,3840,2160,8,4,2,2.839342474
+mpi,3840,2160,8,4,2,0.375746012
+openmp,3840,2160,8,8,2,2.645249310
+mpi,3840,2160,8,8,2,0.947644949
+openmp,3840,2160,8,16,2,1.944417610
+mpi,3840,2160,8,16,2,2.021978855
+sequential,3840,2160,8,1,3,1.455256053
+openmp,3840,2160,8,4,3,3.212212431
+mpi,3840,2160,8,4,3,0.374364853
+openmp,3840,2160,8,8,3,2.487646059
+mpi,3840,2160,8,8,3,0.939105749
+openmp,3840,2160,8,16,3,2.106343663
+mpi,3840,2160,8,16,3,1.972375870
+  Known-answer blocks: 32026
+sequential,3840,2160,16,1,1,9.001158326
+openmp,3840,2160,16,4,1,10.668121614
+mpi,3840,2160,16,4,1,1.303444147
+openmp,3840,2160,16,8,1,9.698614697
+mpi,3840,2160,16,8,1,1.896430016
+openmp,3840,2160,16,16,1,8.975445552
+mpi,3840,2160,16,16,1,2.887215614
+sequential,3840,2160,16,1,2,8.358701041
+openmp,3840,2160,16,4,2,10.383311349
+mpi,3840,2160,16,4,2,1.297775269
+openmp,3840,2160,16,8,2,8.980238006
+mpi,3840,2160,16,8,2,1.885747194
+openmp,3840,2160,16,16,2,8.474841730
+mpi,3840,2160,16,16,2,2.919892073
+sequential,3840,2160,16,1,3,8.368929041
+openmp,3840,2160,16,4,3,10.249291942
+mpi,3840,2160,16,4,3,1.299522161
+openmp,3840,2160,16,8,3,9.315304952
+mpi,3840,2160,16,8,3,1.868009806
+openmp,3840,2160,16,16,3,8.554074255
+mpi,3840,2160,16,16,3,2.956018209
+PASS: all benchmark vectors match; results: results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance
+
+=== performance/timings.csv ===
+implementation,width,height,radius,workers,trial,seconds
+sequential,1920,1072,8,1,1,0.320884907
+openmp,1920,1072,8,4,1,0.332873361
+mpi,1920,1072,8,4,1,0.099918365
+openmp,1920,1072,8,8,1,0.327465543
+mpi,1920,1072,8,8,1,0.260119915
+openmp,1920,1072,8,16,1,0.334248161
+mpi,1920,1072,8,16,1,0.892009735
+sequential,1920,1072,8,1,2,0.346546583
+openmp,1920,1072,8,4,2,0.335765862
+mpi,1920,1072,8,4,2,0.099328995
+openmp,1920,1072,8,8,2,0.335795485
+mpi,1920,1072,8,8,2,0.262239218
+openmp,1920,1072,8,16,2,0.345687475
+mpi,1920,1072,8,16,2,37.976710558
+sequential,1920,1072,8,1,3,0.338785578
+openmp,1920,1072,8,4,3,0.340450862
+mpi,1920,1072,8,4,3,0.099647999
+openmp,1920,1072,8,8,3,0.335009986
+mpi,1920,1072,8,8,3,0.242834091
+openmp,1920,1072,8,16,3,0.460913304
+mpi,1920,1072,8,16,3,24.514840126
+sequential,1920,1072,16,1,1,1.288355007
+openmp,1920,1072,16,4,1,1.273462071
+mpi,1920,1072,16,4,1,0.327178240
+openmp,1920,1072,16,8,1,1.276458937
+mpi,1920,1072,16,8,1,0.485486746
+openmp,1920,1072,16,16,1,1.284142129
+mpi,1920,1072,16,16,1,1.100001574
+sequential,1920,1072,16,1,2,1.347628859
+openmp,1920,1072,16,4,2,1.945743713
+mpi,1920,1072,16,4,2,0.326468468
+openmp,1920,1072,16,8,2,2.455754433
+mpi,1920,1072,16,8,2,0.500088930
+openmp,1920,1072,16,16,2,2.265909933
+mpi,1920,1072,16,16,2,1.112005711
+sequential,1920,1072,16,1,3,1.346429421
+openmp,1920,1072,16,4,3,2.820472072
+mpi,1920,1072,16,4,3,0.326703072
+openmp,1920,1072,16,8,3,2.389991212
+mpi,1920,1072,16,8,3,0.498131514
+openmp,1920,1072,16,16,3,2.004001462
+mpi,1920,1072,16,16,3,1.108007431
+sequential,3840,2160,8,1,1,1.857490998
+openmp,3840,2160,8,4,1,2.984461695
+mpi,3840,2160,8,4,1,0.389030695
+openmp,3840,2160,8,8,1,2.484108032
+mpi,3840,2160,8,8,1,0.940662861
+openmp,3840,2160,8,16,1,2.035150353
+mpi,3840,2160,8,16,1,1.975996256
+sequential,3840,2160,8,1,2,1.446920992
+openmp,3840,2160,8,4,2,2.839342474
+mpi,3840,2160,8,4,2,0.375746012
+openmp,3840,2160,8,8,2,2.645249310
+mpi,3840,2160,8,8,2,0.947644949
+openmp,3840,2160,8,16,2,1.944417610
+mpi,3840,2160,8,16,2,2.021978855
+sequential,3840,2160,8,1,3,1.455256053
+openmp,3840,2160,8,4,3,3.212212431
+mpi,3840,2160,8,4,3,0.374364853
+openmp,3840,2160,8,8,3,2.487646059
+mpi,3840,2160,8,8,3,0.939105749
+openmp,3840,2160,8,16,3,2.106343663
+mpi,3840,2160,8,16,3,1.972375870
+sequential,3840,2160,16,1,1,9.001158326
+openmp,3840,2160,16,4,1,10.668121614
+mpi,3840,2160,16,4,1,1.303444147
+openmp,3840,2160,16,8,1,9.698614697
+mpi,3840,2160,16,8,1,1.896430016
+openmp,3840,2160,16,16,1,8.975445552
+mpi,3840,2160,16,16,1,2.887215614
+sequential,3840,2160,16,1,2,8.358701041
+openmp,3840,2160,16,4,2,10.383311349
+mpi,3840,2160,16,4,2,1.297775269
+openmp,3840,2160,16,8,2,8.980238006
+mpi,3840,2160,16,8,2,1.885747194
+openmp,3840,2160,16,16,2,8.474841730
+mpi,3840,2160,16,16,2,2.919892073
+sequential,3840,2160,16,1,3,8.368929041
+openmp,3840,2160,16,4,3,10.249291942
+mpi,3840,2160,16,4,3,1.299522161
+openmp,3840,2160,16,8,3,9.315304952
+mpi,3840,2160,16,8,3,1.868009806
+openmp,3840,2160,16,16,3,8.554074255
+mpi,3840,2160,16,16,3,2.956018209
+
+=== performance/summary.csv ===
+implementation,width,height,radius,workers,trials,mean_seconds,sample_sd_seconds,speedup,efficiency_pct,blocks_per_second
+mpi,1920,1072,8,4,3,0.099631786,0.000295019,3.366453,84.161,80697.138
+mpi,1920,1072,8,8,3,0.255064408,0.010644640,1.314984,16.437,31521.450
+mpi,1920,1072,8,16,3,21.127853473,18.772919798,0.015875,0.099,380.540
+openmp,1920,1072,8,4,3,0.336363362,0.003823923,0.997153,24.929,23902.722
+openmp,1920,1072,8,8,3,0.332757005,0.004599340,1.007960,12.599,24161.775
+openmp,1920,1072,8,16,3,0.380282980,0.070061768,0.881990,5.512,21142.151
+sequential,1920,1072,8,1,3,0.335405689,0.013160476,1.000000,100.000,23970.971
+mpi,1920,1072,16,4,3,0.326783260,0.000361617,4.062237,101.556,24603.463
+mpi,1920,1072,16,8,3,0.494569063,0.007926174,2.684097,33.551,16256.577
+mpi,1920,1072,16,16,3,1.106671572,0.006112546,1.199517,7.497,7265.028
+openmp,1920,1072,16,4,3,2.013225952,0.775709595,0.659375,16.484,3993.590
+openmp,1920,1072,16,8,3,2.040734861,0.662698624,0.650487,8.131,3939.757
+openmp,1920,1072,16,16,3,1.851351175,0.508373473,0.717028,4.481,4342.774
+sequential,1920,1072,16,1,3,1.327471096,0.033880835,1.000000,100.000,6056.629
+mpi,3840,2160,8,4,3,0.379713853,0.008098120,4.178294,104.457,85327.411
+mpi,3840,2160,8,8,3,0.942471186,0.004547748,1.683400,21.043,34377.709
+mpi,3840,2160,8,16,3,1.990116994,0.027652495,0.797217,4.983,16280.450
+openmp,3840,2160,8,4,3,3.012005533,0.187954778,0.526744,13.169,10756.952
+openmp,3840,2160,8,8,3,2.539001134,0.092030623,0.624874,7.811,12760.924
+openmp,3840,2160,8,16,3,2.028637209,0.081159272,0.782080,4.888,15971.313
+sequential,3840,2160,8,1,3,1.586556014,0.234673587,1.000000,100.000,20421.592
+mpi,3840,2160,16,4,3,1.300247192,0.002903153,6.595871,164.897,24918.339
+mpi,3840,2160,16,8,3,1.883395672,0.014355289,4.553617,56.920,17202.970
+mpi,3840,2160,16,16,3,2.921041965,0.034415708,2.936029,18.350,11091.932
+openmp,3840,2160,16,4,3,10.433574968,0.213891087,0.821987,20.550,3105.359
+openmp,3840,2160,16,8,3,9.331385885,0.359458224,0.919077,11.488,3472.153
+openmp,3840,2160,16,16,3,8.668120512,0.269083553,0.989403,6.184,3737.835
+sequential,3840,2160,16,1,3,8.576262803,0.368005852,1.000000,100.000,3777.869
+
+=== VALIDATED RAW OUTPUT HEADERS AND VECTOR DIGESTS ===
+
+--- correctness/raw/diagonal-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 1
+  elapsed      : 0.000686407 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-mpi-1.log.vectors
+
+--- correctness/raw/diagonal-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 3
+  elapsed      : 0.000581264 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-mpi-3.log.vectors
+
+--- correctness/raw/diagonal-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.000668764 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-mpi-4.log.vectors
+
+--- correctness/raw/diagonal-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 1
+  elapsed      : 0.000674891 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-openmp-1.log.vectors
+
+--- correctness/raw/diagonal-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.000756043 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-openmp-4.log.vectors
+
+--- correctness/raw/diagonal-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  elapsed      : 0.000797794 s
+Normalized vector rows: 25
+f1fdef1147e30a15a5d8fa0c1b7fe661ac03dc5bf3cb77694cb49cad383c4c8b  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/diagonal-sequential.log.vectors
+
+--- correctness/raw/horizontal-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 1
+  elapsed      : 0.000776529 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-mpi-1.log.vectors
+
+--- correctness/raw/horizontal-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 3
+  elapsed      : 0.000535011 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-mpi-3.log.vectors
+
+--- correctness/raw/horizontal-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.001687050 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-mpi-4.log.vectors
+
+--- correctness/raw/horizontal-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 1
+  elapsed      : 0.000760777 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-openmp-1.log.vectors
+
+--- correctness/raw/horizontal-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.000803741 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-openmp-4.log.vectors
+
+--- correctness/raw/horizontal-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  elapsed      : 0.000699676 s
+Normalized vector rows: 25
+96680aacd0434016c071613c9a74bdb86a60519ac758ca7594823def5cfd3444  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/horizontal-sequential.log.vectors
+
+--- correctness/raw/identical-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 1
+  elapsed      : 0.000687838 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-mpi-1.log.vectors
+
+--- correctness/raw/identical-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 3
+  elapsed      : 0.000875473 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-mpi-3.log.vectors
+
+--- correctness/raw/identical-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.001779079 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-mpi-4.log.vectors
+
+--- correctness/raw/identical-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 1
+  elapsed      : 0.000738317 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-openmp-1.log.vectors
+
+--- correctness/raw/identical-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.000749794 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-openmp-4.log.vectors
+
+--- correctness/raw/identical-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  elapsed      : 0.000775786 s
+Normalized vector rows: 25
+3b9719da8de76d6971fc600e65abec54e98f190b392517267e6b04344d245fca  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/identical-sequential.log.vectors
+
+--- correctness/raw/invalid-mpi-dimensions.log ---
+Error: dimensions must be multiples of 16 (got 17x16)
+application called MPI_Abort(MPI_COMM_WORLD, 1) - process 0
+
+--- correctness/raw/invalid-mpi-mismatch.log ---
+Error: frame size mismatch (80x80 vs 17x16)
+application called MPI_Abort(MPI_COMM_WORLD, 1) - process 0
+
+--- correctness/raw/invalid-mpi-missing.log ---
+Error: cannot open 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/does-not-exist.pgm'
+application called MPI_Abort(MPI_COMM_WORLD, 1) - process 0
+
+--- correctness/raw/invalid-mpi-radius.log ---
+Error: search_radius must be > 0
+
+--- correctness/raw/invalid-mpi-truncated.log ---
+Error: short read on 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/truncated.pgm'
+application called MPI_Abort(MPI_COMM_WORLD, 1) - process 0
+
+--- correctness/raw/invalid-openmp-dimensions.log ---
+Error: dimensions must be multiples of 16 (got 17x16)
+
+--- correctness/raw/invalid-openmp-mismatch.log ---
+Error: frame size mismatch (80x80 vs 17x16)
+
+--- correctness/raw/invalid-openmp-missing.log ---
+Error: cannot open 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/does-not-exist.pgm'
+
+--- correctness/raw/invalid-openmp-radius.log ---
+Error: search_radius must be > 0
+
+--- correctness/raw/invalid-openmp-truncated.log ---
+Error: short read on 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/truncated.pgm'
+
+--- correctness/raw/invalid-sequential-dimensions.log ---
+Error: dimensions must be multiples of 16 (got 17x16)
+
+--- correctness/raw/invalid-sequential-mismatch.log ---
+Error: frame size mismatch (80x80 vs 17x16)
+
+--- correctness/raw/invalid-sequential-missing.log ---
+Error: cannot open 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/does-not-exist.pgm'
+
+--- correctness/raw/invalid-sequential-radius.log ---
+Error: search_radius must be > 0
+
+--- correctness/raw/invalid-sequential-truncated.log ---
+Error: short read on 'results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/frames/truncated.pgm'
+
+--- correctness/raw/oneblock-mpi-1.log ---
+MPI motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  MPI ranks    : 1
+  elapsed      : 0.000005484 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-mpi-1.log.vectors
+
+--- correctness/raw/oneblock-mpi-3.log ---
+MPI motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  MPI ranks    : 3
+  elapsed      : 0.000166178 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-mpi-3.log.vectors
+
+--- correctness/raw/oneblock-mpi-4.log ---
+MPI motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.000268459 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-mpi-4.log.vectors
+
+--- correctness/raw/oneblock-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  threads      : 1
+  elapsed      : 0.000006197 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-openmp-1.log.vectors
+
+--- correctness/raw/oneblock-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 0.000089894 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-openmp-4.log.vectors
+
+--- correctness/raw/oneblock-sequential.log ---
+Sequential motion estimation
+  frame        : 16 x 16
+  blocks       : 1 (1 cols x 1 rows)
+  search radius: +/-16
+  elapsed      : 0.000001203 s
+Normalized vector rows: 1
+84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/oneblock-sequential.log.vectors
+
+--- correctness/raw/radius16-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 1
+  elapsed      : 0.002545118 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-mpi-1.log.vectors
+
+--- correctness/raw/radius16-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 3
+  elapsed      : 0.002097368 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-mpi-3.log.vectors
+
+--- correctness/raw/radius16-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.004610777 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-mpi-4.log.vectors
+
+--- correctness/raw/radius16-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  threads      : 1
+  elapsed      : 0.002532180 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-openmp-1.log.vectors
+
+--- correctness/raw/radius16-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 0.002618027 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-openmp-4.log.vectors
+
+--- correctness/raw/radius16-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  elapsed      : 0.002529918 s
+Normalized vector rows: 25
+2147b529299ac4f4bd59a67931851d07acb3d02838400a4e7c8b3ae808994087  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius16-sequential.log.vectors
+
+--- correctness/raw/radius8-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 1
+  elapsed      : 0.000714779 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-mpi-1.log.vectors
+
+--- correctness/raw/radius8-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 3
+  elapsed      : 0.000540257 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-mpi-3.log.vectors
+
+--- correctness/raw/radius8-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.000664234 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-mpi-4.log.vectors
+
+--- correctness/raw/radius8-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 1
+  elapsed      : 0.000669553 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-openmp-1.log.vectors
+
+--- correctness/raw/radius8-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.000848948 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-openmp-4.log.vectors
+
+--- correctness/raw/radius8-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  elapsed      : 0.000671387 s
+Normalized vector rows: 25
+58cfdd7d700863d4d2cef00e1fbd2dda48b72009ede01c20c88398f7d6e01e84  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/radius8-sequential.log.vectors
+
+--- correctness/raw/uniform-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 1
+  elapsed      : 0.002627134 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-mpi-1.log.vectors
+
+--- correctness/raw/uniform-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 3
+  elapsed      : 0.001924753 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-mpi-3.log.vectors
+
+--- correctness/raw/uniform-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.001943827 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-mpi-4.log.vectors
+
+--- correctness/raw/uniform-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  threads      : 1
+  elapsed      : 0.002517577 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-openmp-1.log.vectors
+
+--- correctness/raw/uniform-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 0.002541703 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-openmp-4.log.vectors
+
+--- correctness/raw/uniform-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-16
+  elapsed      : 0.002564909 s
+Normalized vector rows: 25
+07f7ede3654e332f13930176f96d9993f73bed2c3e3ad1637967f1e0faf157c1  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/uniform-sequential.log.vectors
+
+--- correctness/raw/vertical-mpi-1.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 1
+  elapsed      : 0.000699282 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-mpi-1.log.vectors
+
+--- correctness/raw/vertical-mpi-3.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 3
+  elapsed      : 0.001090765 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-mpi-3.log.vectors
+
+--- correctness/raw/vertical-mpi-4.log ---
+MPI motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.001042604 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-mpi-4.log.vectors
+
+--- correctness/raw/vertical-openmp-1.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 1
+  elapsed      : 0.001009646 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-openmp-1.log.vectors
+
+--- correctness/raw/vertical-openmp-4.log ---
+OpenMP motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.000747682 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-openmp-4.log.vectors
+
+--- correctness/raw/vertical-sequential.log ---
+Sequential motion estimation
+  frame        : 80 x 80
+  blocks       : 25 (5 cols x 5 rows)
+  search radius: +/-8
+  elapsed      : 0.000684181 s
+Normalized vector rows: 25
+aadbdf9e6e06a9764533c1663868d95b82b260f99c70c442ff339b6c4d9927cf  results/rushmore-all-RushmoreNFS-20261211-210753-12153/correctness/raw/vertical-sequential.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-16-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 1.100001574 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-16-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-16-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 1.112005711 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-16-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-16-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 1.108007431 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-16-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-4-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.327178240 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-4-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-4-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.326468468 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-4-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-4-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 0.326703072 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-4-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-8-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 0.485486746 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-8-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-8-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 0.500088930 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-8-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-mpi-8-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 0.498131514 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-mpi-8-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-16-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 1.284142129 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-16-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-16-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 2.265909933 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-16-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-16-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 2.004001462 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-16-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-4-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 1.273462071 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-4-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-4-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 1.945743713 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-4-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-4-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 2.820472072 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-4-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-8-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 1.276458937 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-8-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-8-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 2.455754433 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-8-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-openmp-8-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 2.389991212 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-openmp-8-t3.log.vectors
+
+--- performance/raw/1920x1072-r16-sequential-1-t1.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  elapsed      : 1.288355007 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-sequential-1-t1.log.vectors
+
+--- performance/raw/1920x1072-r16-sequential-1-t2.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  elapsed      : 1.347628859 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-sequential-1-t2.log.vectors
+
+--- performance/raw/1920x1072-r16-sequential-1-t3.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-16
+  elapsed      : 1.346429421 s
+Normalized vector rows: 8040
+d6e81ef3102baabc5384b4389c7e5e82f4e9925a45d14a60febe1020c4935dc2  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r16-sequential-1-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-16-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 0.892009735 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-16-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-16-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 37.976710558 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-16-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-16-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 24.514840126 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-16-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-4-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.099918365 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-4-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-4-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.099328995 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-4-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-4-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.099647999 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-4-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-8-t1.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.260119915 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-8-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-8-t2.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.262239218 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-8-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-mpi-8-t3.log ---
+MPI motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.242834091 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-mpi-8-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-16-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 0.334248161 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-16-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-16-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 0.345687475 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-16-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-16-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 0.460913304 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-16-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-4-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.332873361 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-4-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-4-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.335765862 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-4-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-4-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 0.340450862 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-4-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-8-t1.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 0.327465543 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-8-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-8-t2.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 0.335795485 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-8-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-openmp-8-t3.log ---
+OpenMP motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 0.335009986 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-openmp-8-t3.log.vectors
+
+--- performance/raw/1920x1072-r8-sequential-1-t1.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  elapsed      : 0.320884907 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-sequential-1-t1.log.vectors
+
+--- performance/raw/1920x1072-r8-sequential-1-t2.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  elapsed      : 0.346546583 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-sequential-1-t2.log.vectors
+
+--- performance/raw/1920x1072-r8-sequential-1-t3.log ---
+Sequential motion estimation
+  frame        : 1920 x 1072
+  blocks       : 8040 (120 cols x 67 rows)
+  search radius: +/-8
+  elapsed      : 0.338785578 s
+Normalized vector rows: 8040
+2576a8c3c7a002985cb4bffa022e37067a974bafafe2468d6ed202dbdb253ed9  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/1920x1072-r8-sequential-1-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-16-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 2.887215614 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-16-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-16-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 2.919892073 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-16-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-16-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 16
+  elapsed      : 2.956018209 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-16-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-4-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 1.303444147 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-4-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-4-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 1.297775269 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-4-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-4-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 4
+  elapsed      : 1.299522161 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-4-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-8-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 1.896430016 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-8-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-8-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 1.885747194 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-8-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-mpi-8-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  MPI ranks    : 8
+  elapsed      : 1.868009806 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-mpi-8-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-16-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 8.975445552 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-16-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-16-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 8.474841730 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-16-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-16-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 16
+  elapsed      : 8.554074255 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-16-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-4-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 10.668121614 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-4-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-4-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 10.383311349 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-4-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-4-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 4
+  elapsed      : 10.249291942 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-4-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-8-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 9.698614697 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-8-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-8-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 8.980238006 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-8-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-openmp-8-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  threads      : 8
+  elapsed      : 9.315304952 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-openmp-8-t3.log.vectors
+
+--- performance/raw/3840x2160-r16-sequential-1-t1.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  elapsed      : 9.001158326 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-sequential-1-t1.log.vectors
+
+--- performance/raw/3840x2160-r16-sequential-1-t2.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  elapsed      : 8.358701041 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-sequential-1-t2.log.vectors
+
+--- performance/raw/3840x2160-r16-sequential-1-t3.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-16
+  elapsed      : 8.368929041 s
+Normalized vector rows: 32400
+bef1a0504924b0519bfcf771b667adeab515e092db60979b1d3f54b83e283abb  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r16-sequential-1-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-16-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 1.975996256 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-16-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-16-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 2.021978855 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-16-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-16-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 16
+  elapsed      : 1.972375870 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-16-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-4-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.389030695 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-4-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-4-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.375746012 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-4-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-4-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 4
+  elapsed      : 0.374364853 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-4-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-8-t1.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.940662861 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-8-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-8-t2.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.947644949 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-8-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-mpi-8-t3.log ---
+MPI motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  MPI ranks    : 8
+  elapsed      : 0.939105749 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-mpi-8-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-16-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 2.035150353 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-16-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-16-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 1.944417610 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-16-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-16-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 16
+  elapsed      : 2.106343663 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-16-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-4-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 2.984461695 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-4-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-4-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 2.839342474 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-4-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-4-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 4
+  elapsed      : 3.212212431 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-4-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-8-t1.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 2.484108032 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-8-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-8-t2.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 2.645249310 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-8-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-openmp-8-t3.log ---
+OpenMP motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  threads      : 8
+  elapsed      : 2.487646059 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-openmp-8-t3.log.vectors
+
+--- performance/raw/3840x2160-r8-sequential-1-t1.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  elapsed      : 1.857490998 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-sequential-1-t1.log.vectors
+
+--- performance/raw/3840x2160-r8-sequential-1-t2.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  elapsed      : 1.446920992 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-sequential-1-t2.log.vectors
+
+--- performance/raw/3840x2160-r8-sequential-1-t3.log ---
+Sequential motion estimation
+  frame        : 3840 x 2160
+  blocks       : 32400 (240 cols x 135 rows)
+  search radius: +/-8
+  elapsed      : 1.455256053 s
+Normalized vector rows: 32400
+2f53e6c36a4dbcc40137c55a94c5eb08207bd63465e15f3611b22cdca2014840  results/rushmore-all-RushmoreNFS-20261211-210753-12153/performance/raw/3840x2160-r8-sequential-1-t3.log.vectors
+
+=== DATA COUNTS ===
+sequential: 12 recorded trials
+openmp: 36 recorded trials
+mpi: 36 recorded trials
+Total: 84 recorded trials
+Retain the evidence archive for complete raw output and reproducibility.
