@@ -4,7 +4,7 @@
 # Default: orchestrate all experiments from RushmoreNFS. Only the MPI
 # executable and lightweight placement probes run on compute nodes.
 # For a separate multicore OpenMP VM, run mpi on RushmoreNFS and omp there.
-set -euo pipefail
+set -Eeuo pipefail
 export LC_ALL=C
 cd -- "$(dirname -- "$0")"
 
@@ -17,7 +17,7 @@ mpi_launch() {
     shift 2
     if (( p < 4 )); then count=$p; else ppn=$((p/4)); fi
     list=$(IFS=,; echo "${hosts[*]:0:count}")
-    exec mpirun -hosts "$list" -ppn "$ppn" -np "$p" "$@"
+    exec mpirun -hosts "$list" -ppn "$ppn" -np "$p" "$@" </dev/null
 }
 # run_experiments.sh invokes this same file as its MPI launcher.
 if [[ ${1:-} == --mpi-launch ]]; then shift; mpi_launch "$@"; fi
@@ -71,7 +71,7 @@ finish() {
         echo './sequential PREV.pgm CURR.pgm RADIUS'
         echo 'OMP_NUM_THREADS=P ./openmp PREV.pgm CURR.pgm RADIUS'
         echo 'mpirun -hosts Washington,Jefferson,Lincoln,Roosevelt -ppn P/4 -np P ./mpi PREV.pgm CURR.pgm RADIUS (P=4,8,16)'
-        for section in setup.txt mpi-version.txt node-hardware.txt placement.txt baseline-notes.txt openmp-limitation.txt correctness/build.log correctness/environment.txt correctness/indexing.log correctness-console.log performance/build.log performance/environment.txt performance-console.log performance/timings.csv performance/summary.csv; do
+        for section in failure.txt setup.txt mpi-version.txt node-hardware.txt placement.txt baseline-notes.txt openmp-limitation.txt correctness/build.log correctness/environment.txt correctness/indexing.log correctness-console.log performance/build.log performance/environment.txt performance-console.log performance/timings.csv performance/summary.csv; do
             printf '\n=== %s ===\n' "$section"
             if [[ -f "$out/$section" ]]; then cat "$out/$section"; else echo 'Not available (not selected or stage not reached).'; fi
         done
@@ -115,6 +115,7 @@ finish() {
     exit "$rc"
 }
 trap 'finish "$?"' EXIT
+trap 'rc=$?; printf "Exit %s at line %s: %s\n" "$rc" "$LINENO" "$BASH_COMMAND" | tee -a "$out/failure.txt" >&2' ERR
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
@@ -131,7 +132,7 @@ export RESOLUTIONS="${RESOLUTIONS:-1920x1072 3840x2160}" RADII="${RADII:-8 16}"
     lscpu
     printf 'Available logical CPUs: '; nproc
     gcc --version
-    make --version | head -n 1
+    make --version | sed -n '1p'
     git rev-parse HEAD 2>/dev/null || true
     git status --short 2>/dev/null || true
     printf '\nWORKERS=%s\nREPS=%s\nRESOLUTIONS=%s\nRADII=%s\n' "$WORKERS" "$REPS" "$RESOLUTIONS" "$RADII"
@@ -172,7 +173,7 @@ if [[ $mode != omp ]]; then
         > "$out/node-hardware.txt" 2>&1 || echo 'WARNING: optional remote hardware probe failed; use separately verified hardware evidence.' | tee -a "$out/node-hardware.txt"
     cat "$out/node-hardware.txt"
     # Avoid silently treating different VM hardware as equivalent.
-    local_model=$(lscpu | awk -F: '/^Model name:/ {sub(/^[[:space:]]+/,"",$2); print $2; exit}')
+    local_model=$(lscpu | awk -F: '/^Model name:/ && !found {sub(/^[[:space:]]+/,"",$2); print $2; found=1}')
     printf 'Baseline CPU model: %s\n' "$local_model" > "$out/baseline-notes.txt"
     printf 'Baseline available CPUs: %s\n' "$(nproc)" >> "$out/baseline-notes.txt"
     if [[ $(grep -Fc -- "$local_model" "$out/node-hardware.txt" || true) -ne 4 ]] || [[ $(grep -c 'CPUs=1$' "$out/node-hardware.txt" || true) -ne 4 ]] || [[ $(nproc) -ne 1 ]]; then
