@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # CSC 718: run the existing correctness and timing harness on Rushmore.
 # Usage: bash benchmark_rushmore.sh [all|mpi|omp]
-# Default: all on Washington. For a separate multicore OpenMP VM, run
-# 'mpi' from RushmoreNFS, then 'omp' on the multicore VM.
+# Default: orchestrate all experiments from RushmoreNFS. Only the MPI
+# executable and lightweight placement probes run on compute nodes.
+# For a separate multicore OpenMP VM, run mpi on RushmoreNFS and omp there.
 set -euo pipefail
 export LC_ALL=C
 cd -- "$(dirname -- "$0")"
@@ -29,16 +30,10 @@ mode=${1:-all}
     echo 'Place this script beside run_experiments.sh and Makefile.' >&2; exit 1;
 }
 
-# Run MPI from a participating node so the sequential reference uses
-# comparable hardware. The NFS path is shared by the cluster nodes.
-if [[ $mode != omp && $(hostname -s) == RushmoreNFS ]]; then
-    printf 'Switching to Washington for the platform-matched baseline.\n'
-    printf -v remote 'cd %q && bash benchmark_rushmore.sh %q' "$PWD" "$mode"
-    exec ssh -o BatchMode=yes -o ConnectTimeout=10 Washington "$remote"
-fi
-
-if [[ $mode != omp && $(hostname -s) != Washington ]]; then
-    echo 'Launch MPI/all from RushmoreNFS or Washington; omp can run on its own VM.' >&2
+# Keep builds, the harness, sequential baseline, and local OpenMP on NFS.
+# The compute nodes need only the shared executable, MPI runtime and input.
+if [[ $mode != omp && $(hostname -s) != RushmoreNFS ]]; then
+    echo 'Launch MPI/all from RushmoreNFS; omp can run on its own VM.' >&2
     exit 1
 fi
 
@@ -47,12 +42,87 @@ mkdir -p results
 mkdir "$out"
 # Keep a persistent console log even if a later experiment fails.
 exec > >(tee -a "$out/console.log") 2>&1
-trap 'rc=$?; if (( rc != 0 )); then echo "FAILED (exit $rc); partial evidence retained in $out"; fi' EXIT
+# The standalone findings file contains compact, actual execution evidence.
+# The full archive retains original raw logs for audit/reanalysis.
+findings="$out/findings.txt"
+archive="$out-evidence.tar.gz"
+started=$(date -Is)
+finish() {
+    local rc=$1 file section
+    trap - EXIT
+    set +e
+    {
+        printf 'CSC 718 FINAL PROJECT - MOTION ESTIMATION BENCHMARK EVIDENCE\n'
+        printf 'Started: %s\nFinished: %s\nMode: %s\nExit status: %s\n' "$started" "$(date -Is)" "$mode" "$rc"
+        if (( rc == 0 )); then echo 'Run status: COMPLETE'; else echo 'Run status: INCOMPLETE - do not treat partial data as a completed study'; fi
+        printf '\n=== EXPERIMENTAL METHOD ===\n'
+        echo 'C11; 16x16 blocks; exhaustive integer-pixel SAD; deterministic synthetic PGM inputs.'
+        echo 'Benchmark motion vector (current to previous): (+5,-7).'
+        echo '1920x1072 is generated directly to satisfy the 16-pixel block alignment; 3840x2160 is full 4K.'
+        echo 'All benchmark results are checked against the sequential output; timing rows are recorded only after validation.'
+        echo 'Times exclude file loading, explicit allocations and result printing. OpenMP includes its parallel region.'
+        echo 'MPI includes pixel broadcasts, matching and result gathering; uses maximum rank time after a barrier.'
+        echo 'MPI initialization, metadata exchange and timing reduction are excluded; communication time is not isolated.'
+        echo 'Speedup = sequential mean / parallel mean; efficiency (%) = 100 * speedup / workers.'
+        echo 'Sample SD uses n-1; throughput is blocks / mean seconds. No estimated performance results.'
+        printf '\n=== EXECUTION COMMANDS ===\n'
+        printf 'bash run_experiments.sh test %s %s/correctness\n' "$mode" "$out"
+        printf 'bash run_experiments.sh bench %s %s/performance\n' "$mode" "$out"
+        echo './sequential PREV.pgm CURR.pgm RADIUS'
+        echo 'OMP_NUM_THREADS=P ./openmp PREV.pgm CURR.pgm RADIUS'
+        echo 'mpirun -hosts Washington,Jefferson,Lincoln,Roosevelt -ppn P/4 -np P ./mpi PREV.pgm CURR.pgm RADIUS (P=4,8,16)'
+        for section in setup.txt mpi-version.txt node-hardware.txt placement.txt baseline-notes.txt openmp-limitation.txt correctness/build.log correctness/environment.txt correctness/indexing.log correctness-console.log performance/build.log performance/environment.txt performance-console.log performance/timings.csv performance/summary.csv; do
+            printf '\n=== %s ===\n' "$section"
+            if [[ -f "$out/$section" ]]; then cat "$out/$section"; else echo 'Not available (not selected or stage not reached).'; fi
+        done
+        printf '\n=== VALIDATED RAW OUTPUT HEADERS AND VECTOR DIGESTS ===\n'
+        # Preserve original configuration/timing headers plus a digest of the full
+        # normalized results; raw logs remain in the archive. Digests alone are not
+        # a correctness proof: the harness performs exact comparisons.
+        for file in "$out"/correctness/raw/*.log "$out"/performance/raw/*.log; do
+            [[ -f "$file" ]] || continue
+            printf '\n--- %s ---\n' "${file#"$out/"}"
+            if [[ $(basename "$file") == invalid-* ]]; then
+                cat "$file"
+            else
+                awk '/^---$/ {exit} {print}' "$file"
+                if [[ -f "$file.vectors" ]]; then
+                    printf 'Normalized vector rows: '; wc -l < "$file.vectors"
+                    sha256sum "$file.vectors"
+                fi
+            fi
+            if [[ -s "$file.err" ]]; then printf 'stderr:\n'; cat "$file.err"; fi
+        done
+        printf '\n=== DATA COUNTS ===\n'
+        if [[ -f "$out/performance/timings.csv" ]]; then
+            awk -F, 'NR>1 {n[$1]++; total++} END {for (k in n) printf "%s: %d recorded trials\n",k,n[k]; printf "Total: %d recorded trials\n",total+0}' "$out/performance/timings.csv"
+        fi
+        echo 'Retain the evidence archive for complete raw output and reproducibility.'
+    } > "$findings"
+    local report_rc=$?
+    # Copy a convenient single-file artifact alongside the archive.
+    cp -- "$findings" "$out-findings.txt"
+    local copy_rc=$?
+    # Stable transfer path; timestamped copies preserve every prior run.
+    if ! cp -- "$findings" results/latest-findings.txt; then copy_rc=1; fi
+    tar -czf "$archive" --exclude='*/frames' --exclude='*.vectors' -C results "$(basename "$out")"
+    local archive_rc=$?
+    if (( report_rc || copy_rc || archive_rc )); then
+        echo 'WARNING: evidence packaging encountered an error; inspect the original results directory.' >&2
+        (( rc != 0 )) || rc=1
+    fi
+    printf '\nRun exit status: %s\nFindings: %s-findings.txt\nTransfer copy: results/latest-findings.txt\nEvidence archive: %s\n' "$rc" "$out" "$archive"
+    exit "$rc"
+}
+trap 'finish "$?"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 export MPI_LAUNCHER='bash ./benchmark_rushmore.sh --mpi-launch'
 export MPI_NP_FLAG=-np
 export OMP_DYNAMIC=FALSE OMP_PROC_BIND=close OMP_PLACES=cores
-export WORKERS='4 8 16' REPS=3 RESOLUTIONS='1920x1072 3840x2160' RADII='8 16'
+export WORKERS="${WORKERS:-4 8 16}" REPS="${REPS:-3}"
+export RESOLUTIONS="${RESOLUTIONS:-1920x1072 3840x2160}" RADII="${RADII:-8 16}"
 
 {
     date -Is
@@ -67,6 +137,13 @@ export WORKERS='4 8 16' REPS=3 RESOLUTIONS='1920x1072 3840x2160' RADII='8 16'
     printf '\nWORKERS=%s\nREPS=%s\nRESOLUTIONS=%s\nRADII=%s\n' "$WORKERS" "$REPS" "$RESOLUTIONS" "$RADII"
     printf 'OMP_DYNAMIC=%s\nOMP_PROC_BIND=%s\nOMP_PLACES=%s\n' "$OMP_DYNAMIC" "$OMP_PROC_BIND" "$OMP_PLACES"
     printf 'MPI_LAUNCHER=%s\n' "$MPI_LAUNCHER"
+    printf 'Sequential baseline and build host: %s\n' "$(hostname)"
+    printf 'OpenMP host (if selected): %s\n' "$(hostname)"
+    if [[ $mode != omp ]]; then
+        echo 'MPI runs on Washington, Jefferson, Lincoln, Roosevelt.'
+        echo 'Baseline is measured on RushmoreNFS, a separate VM; hardware comparability must be checked.'
+        echo 'With one vCPU per worker VM, 8 and 16 ranks oversubscribe by 2x and 4x.'
+    fi
 } > "$out/setup.txt"
 
 if [[ $mode != mpi ]] && (( $(nproc) < 16 )); then
@@ -91,21 +168,26 @@ if [[ $mode != omp ]]; then
     done
     # Record one CPU count and hardware identity from each participating VM.
     timeout -k 5s 60s bash ./benchmark_rushmore.sh --mpi-launch -np 4 bash -c \
-        'printf "%s CPUs=%s\n" "$(hostname)" "$(nproc)"; lscpu | grep "Model name:"' \
-        > "$out/node-hardware.txt"
+        'printf "%s CPUs=%s\n" "$(hostname)" "$(nproc 2>/dev/null || echo unavailable)"; if command -v lscpu >/dev/null; then lscpu | grep "Model name:" || true; fi' \
+        > "$out/node-hardware.txt" 2>&1 || echo 'WARNING: optional remote hardware probe failed; use separately verified hardware evidence.' | tee -a "$out/node-hardware.txt"
     cat "$out/node-hardware.txt"
+    # Avoid silently treating different VM hardware as equivalent.
+    local_model=$(lscpu | awk -F: '/^Model name:/ {sub(/^[[:space:]]+/,"",$2); print $2; exit}')
+    printf 'Baseline CPU model: %s\n' "$local_model" > "$out/baseline-notes.txt"
+    printf 'Baseline available CPUs: %s\n' "$(nproc)" >> "$out/baseline-notes.txt"
+    if [[ $(grep -Fc -- "$local_model" "$out/node-hardware.txt" || true) -ne 4 ]] || [[ $(grep -c 'CPUs=1$' "$out/node-hardware.txt" || true) -ne 4 ]] || [[ $(nproc) -ne 1 ]]; then
+        echo 'WARNING: CPU model or vCPU count could not be confirmed equivalent across VMs.' | tee -a "$out/baseline-notes.txt"
+    else
+        echo 'Reported CPU model and one-vCPU allocation match; VM scheduling and host contention may still differ.' | tee -a "$out/baseline-notes.txt"
+    fi
 fi
 
 # Existing harness checks known answers, invalid input and exact equivalence.
 # It also retains raw timings, vectors and error logs for every benchmark.
 echo '=== Correctness ==='
-bash run_experiments.sh test "$mode" "$out/correctness"
+bash run_experiments.sh test "$mode" "$out/correctness" 2>&1 | tee "$out/correctness-console.log"
 echo '=== Full performance study ==='
-bash run_experiments.sh bench "$mode" "$out/performance"
+bash run_experiments.sh bench "$mode" "$out/performance" 2>&1 | tee "$out/performance-console.log"
 
-# Include the measured data and execution evidence, not the regenerated PGM
-# inputs or duplicate vectors. Full raw outputs remain in results/.
-# Archives are separate from the directory and never overwrite older runs.
-archive="$out-evidence.tar.gz"
-tar -czf "$archive" --exclude='*/frames' --exclude='*.vectors' -C results "$(basename "$out")"
-printf '\nCOMPLETE\nSummary: %s/performance/summary.csv\nEvidence archive: %s\n' "$out" "$archive"
+# The EXIT handler writes findings and packages evidence on success or failure.
+echo 'COMPLETE: correctness and benchmark stages passed.'
