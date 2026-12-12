@@ -1,0 +1,12 @@
+/sequential
+/openmp
+/mpi
+/openmp_asan
+/test_indexing
+/test_openmp
+/test_sequential
+*.o
+
+/generate_frames
+/.venv/
+/results/
